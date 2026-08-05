@@ -60,7 +60,9 @@ TARGET_NO_BOOTLOADER := true
 TARGET_FS_CONFIG_GEN := $(COMMON_PATH)/configs/config.fs
 
 # GPS
+ifneq ($(TARGET_IS_TABLET),true)
 BOARD_VENDOR_QCOM_GPS_LOC_API_HARDWARE := default
+endif
 
 # Kernel
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
@@ -172,6 +174,12 @@ TARGET_SYSTEM_PROP += $(COMMON_PATH)/properties/system.prop
 TARGET_SYSTEM_EXT_PROP += $(COMMON_PATH)/properties/system_ext.prop
 TARGET_VENDOR_PROP += $(COMMON_PATH)/properties/vendor.prop
 
+ifneq ($(TARGET_IS_TABLET),true)
+TARGET_SYSTEM_PROP += $(COMMON_PATH)/properties/system_telephony.prop
+TARGET_SYSTEM_EXT_PROP += $(COMMON_PATH)/properties/system_ext_telephony.prop
+TARGET_VENDOR_PROP += $(COMMON_PATH)/properties/vendor_telephony.prop
+endif
+
 # Recovery
 TARGET_RECOVERY_FSTAB := $(COMMON_PATH)/rootdir/etc/recovery.fstab
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
@@ -180,7 +188,11 @@ TARGET_USERIMAGES_USE_F2FS := true
 BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true
 
 # RIL
+ifeq ($(TARGET_IS_TABLET),true)
+ENABLE_VENDOR_RIL_SERVICE := false
+else
 ENABLE_VENDOR_RIL_SERVICE := true
+endif
 
 # Sepolicy
 include device/qcom/sepolicy_vndr/SEPolicy.mk
@@ -193,9 +205,11 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor
 DEVICE_MATRIX_FILE := hardware/qcom-caf/common/compatibility_matrix.xml
 
 DEVICE_MANIFEST_SKUS := taro diwali cape ukee
+
 $(foreach sku, $(call to-upper, $(DEVICE_MANIFEST_SKUS)), \
     $(eval DEVICE_MANIFEST_$(sku)_FILES := \
         $(COMMON_PATH)/vintf/manifest.xml \
+        $(if $(filter true,$(TARGET_IS_TABLET)),,$(COMMON_PATH)/vintf/manifest_phone.xml) \
         $(COMMON_PATH)/vintf/manifest_xiaomi.xml \
         $(if $(TARGET_NFC_SUPPORTED_SKUS),$(COMMON_PATH)/vintf/manifest_no_nfc.xml,) \
     ))
